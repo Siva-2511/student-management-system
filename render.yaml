@@ -1,0 +1,36 @@
+services:
+  # 1. Backend Web Service
+  - type: web
+    name: edutrack-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: PORT
+        value: 5000
+      - key: DATABASE_URL
+        sync: false # You will paste your Supabase DB URL here in the Render dashboard
+      - key: JWT_SECRET
+        generateValue: true # Render will automatically generate a secure secret!
+      - key: SUPABASE_URL
+        sync: false # Paste in dashboard
+      - key: SUPABASE_KEY
+        sync: false # Paste in dashboard
+      - key: SUPABASE_STORAGE_BUCKET
+        value: student-files
+
+  # 2. Frontend Static Site
+  - type: web
+    name: edutrack-frontend
+    env: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: edutrack-backend
+          envVarKey: RENDER_EXTERNAL_URL
+        # This automatically points the frontend to the backend's live URL!
