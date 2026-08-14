@@ -1,6 +1,6 @@
 # EduTrack: Institutional Student Management System
 
-![EduTrack Banner](https://via.placeholder.com/1200x300/6A1B29/FFFFFF?text=EduTrack+Academic+Platform)
+**🌍 Live Demo:** [https://student-management-system-ashen-two.vercel.app/](https://student-management-system-ashen-two.vercel.app/)
 
 EduTrack is a production-ready, full-stack student management portal designed for academic institutions. It provides a secure, role-based platform for system administrators to manage student records, course catalogs, announcements, and educational resources, while offering students a seamless interface to enroll in courses, view materials, and track their academic progress.
 
