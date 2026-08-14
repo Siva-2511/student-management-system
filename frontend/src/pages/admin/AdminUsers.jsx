@@ -6,6 +6,7 @@ const AdminUsers = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
 
   const loadUsers = async () => {
     try {
@@ -23,6 +24,7 @@ const AdminUsers = () => {
   }, []);
 
   const handleToggleStatus = async (id, currentStatus) => {
+    setActionError('');
     try {
       await fetchWithAuth(`/users/${id}/status`, {
         method: 'PUT',
@@ -30,7 +32,8 @@ const AdminUsers = () => {
       });
       setUsers(users.map(u => u.id === id ? { ...u, is_active: !currentStatus } : u));
     } catch (err) {
-      alert(err.message);
+      // Show error inline — not in a browser alert dialog
+      setActionError(err.message);
     }
   };
 
@@ -45,7 +48,8 @@ const AdminUsers = () => {
         </div>
       </div>
 
-      {error && <div className="bg-red-50 border-l-4 border-academic-error p-4 mb-6 text-academic-error">{error}</div>}
+      {error && <div className="bg-red-50 border-l-4 border-academic-error p-4 mb-6 text-academic-error text-sm">{error}</div>}
+      {actionError && <div className="bg-red-50 border-l-4 border-academic-error p-4 mb-6 text-academic-error text-sm">{actionError}</div>}
 
       <div className="table-container">
         <table className="data-table">
@@ -65,15 +69,17 @@ const AdminUsers = () => {
                 <td>{user.email}</td>
                 <td className="uppercase text-xs tracking-wider font-semibold text-academic-muted">{user.role}</td>
                 <td>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                    {user.is_active ? 'Active' : 'Disabled'}
-                  </span>
+                  {/* Square-dot indicator — no pill, no bg-green-100 */}
+                  {user.is_active
+                    ? <span className="status-active">Active</span>
+                    : <span className="status-inactive">Disabled</span>
+                  }
                 </td>
                 <td>
                   {user.role !== 'admin' && (
-                    <button 
+                    <button
                       onClick={() => handleToggleStatus(user.id, user.is_active)}
-                      className={`text-sm font-medium ${user.is_active ? 'text-academic-warning hover:text-orange-700' : 'text-academic-success hover:text-green-700'}`}
+                      className={`text-sm font-medium transition-colors ${user.is_active ? 'text-academic-warning hover:text-orange-700' : 'text-academic-success hover:text-green-700'}`}
                     >
                       {user.is_active ? 'Disable' : 'Enable'}
                     </button>
@@ -89,3 +95,4 @@ const AdminUsers = () => {
 };
 
 export default AdminUsers;
+

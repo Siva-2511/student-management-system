@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import CourseCatalog from './pages/CourseCatalog';
@@ -21,31 +22,32 @@ function App() {
       <Router>
         <div className="min-h-screen bg-academic-background flex flex-col">
           <Navbar />
-          <div className="flex-grow">
+          <main className="flex-grow">
             <Routes>
               <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            
-            {/* Student Routes */}
-            <Route element={<ProtectedRoute allowedRoles={['student']} />}>
-              <Route path="/dashboard" element={<StudentDashboard />} />
-              <Route path="/courses" element={<CourseCatalog />} />
-              <Route path="/courses/:id" element={<CourseDetails />} />
-              <Route path="/files" element={<FileManager />} />
-            </Route>
-            
-            {/* Admin Routes */}
-            <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-              <Route path="/admin/dashboard" element={<AdminDashboard />} />
-              <Route path="/admin/users" element={<AdminUsers />} />
-              <Route path="/admin/courses" element={<AdminCourses />} />
-              <Route path="/admin/enrollments" element={<AdminEnrollments />} />
-            </Route>
+              <Route path="/register" element={<Register />} />
+              
+              {/* Student Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['student']} />}>
+                <Route path="/dashboard" element={<StudentDashboard />} />
+                <Route path="/courses" element={<CourseCatalog />} />
+                <Route path="/courses/:id" element={<CourseDetails />} />
+                <Route path="/files" element={<FileManager />} />
+              </Route>
+              
+              {/* Admin Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+                <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                <Route path="/admin/users" element={<AdminUsers />} />
+                <Route path="/admin/courses" element={<AdminCourses />} />
+                <Route path="/admin/enrollments" element={<AdminEnrollments />} />
+              </Route>
 
               {/* Default Route */}
               <Route path="/" element={<Navigate to="/login" replace />} />
             </Routes>
-          </div>
+          </main>
+          <Footer />
         </div>
       </Router>
     </AuthProvider>
@@ -53,3 +55,4 @@ function App() {
 }
 
 export default App;
+

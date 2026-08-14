@@ -82,20 +82,27 @@ const AdminEnrollments = () => {
                   <td className="font-medium text-academic-text">{enrollment.course_title}</td>
                   <td className="text-sm text-academic-muted">{new Date(enrollment.enrolled_at).toLocaleDateString()}</td>
                   <td>
-                    <div className="flex items-center">
-                      <div className="w-full bg-gray-200 rounded-full h-1.5 mr-2 max-w-[100px]">
-                        <div 
-                          className="bg-academic-primary h-1.5 rounded-full" 
+                    {/* Square-cornered 4px progress track — no rounded-full */}
+                    <div className="flex items-center gap-2">
+                      <div className="progress-track w-20 flex-shrink-0">
+                        <div
+                          className={`progress-fill${
+                            enrollment.percent_complete >= 70 ? '' :
+                            enrollment.percent_complete >= 30 ? '-warning' : '-danger'
+                          }`}
                           style={{ width: `${enrollment.percent_complete}%` }}
-                        ></div>
+                          role="progressbar"
+                          aria-valuenow={enrollment.percent_complete}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        />
                       </div>
-                      <span className="text-xs font-bold text-academic-text">{enrollment.percent_complete}%</span>
+                      <span className="font-serif text-xs font-bold text-academic-text tabular-nums">{enrollment.percent_complete}%</span>
                     </div>
                   </td>
                   <td>
-                    <span className="uppercase text-[10px] tracking-wider font-bold text-academic-muted px-2 py-1 bg-gray-100 rounded">
-                      {enrollment.status.replace('_', ' ')}
-                    </span>
+                    {/* status-badge: square dot + text, no rounded pill */}
+                    <span className="status-badge">{enrollment.status.replace('_', ' ')}</span>
                   </td>
                 </tr>
               ))

@@ -18,6 +18,12 @@ export const fetchWithAuth = async (endpoint, options = {}) => {
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+      return; // prevent further execution
+    }
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.error?.message || 'An error occurred');
   }

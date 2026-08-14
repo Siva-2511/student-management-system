@@ -6,6 +6,7 @@ const AdminCourses = () => {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingCourse, setEditingCourse] = useState(null);
   
@@ -51,21 +52,22 @@ const AdminCourses = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this course? (It will be marked inactive)')) return;
+    if (!window.confirm('Delete this course? It will be marked inactive.')) return;
     try {
       await fetchWithAuth(`/courses/${id}`, { method: 'DELETE' });
       loadCourses();
     } catch (err) {
-      alert(err.message);
+      setError(err.message);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     try {
       const payload = {
         ...formData,
-        capacity: formData.capacity ? parseInt(formData.capacity) : null
+        capacity: formData.capacity ? parseInt(formData.capacity, 10) : null
       };
 
       if (editingCourse) {
@@ -84,7 +86,8 @@ const AdminCourses = () => {
       setFormData({ title: '', description: '', category: '', instructor_name: '', capacity: '', is_active: true });
       loadCourses();
     } catch (err) {
-      alert(err.message);
+      // Show inline — never via alert()
+      setFormError(err.message);
     }
   };
 
@@ -104,13 +107,14 @@ const AdminCourses = () => {
         )}
       </div>
 
-      {error && <div className="bg-red-50 border-l-4 border-academic-error p-4 mb-6 text-academic-error">{error}</div>}
+      {error && <div className="bg-red-50 border-l-4 border-academic-error p-4 mb-6 text-academic-error text-sm">{error}</div>}
 
       {showForm ? (
         <div className="card max-w-3xl mx-auto">
-          <div className="card-header bg-gray-50 border-b border-academic-border">
+          <div className="card-header border-b border-academic-border bg-[#FBFBFA]">
             <h2 className="text-lg font-bold text-academic-heading">{editingCourse ? 'Edit Course' : 'New Course'}</h2>
           </div>
+          {formError && <div className="mx-5 mt-4 bg-red-50 border-l-4 border-academic-error p-3 text-academic-error text-sm">{formError}</div>}
           <div className="card-body">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="form-group">
@@ -146,6 +150,58 @@ const AdminCourses = () => {
                 <button type="submit" className="btn btn-primary">{editingCourse ? 'Save Changes' : 'Create Course'}</button>
               </div>
             </form>
+
+            {editingCourse && (
+              <div className="mt-10 pt-8 border-t-2 border-academic-border border-dashed">
+                <h3 className="text-lg font-bold text-academic-heading mb-4">Course Resources & Instructions</h3>
+                
+                <form 
+                  className="bg-[#FCFCFB] p-4 border border-academic-border mb-6 rounded-sm"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const fileInput = e.target.elements.resourceFile;
+                    const instructionInput = e.target.elements.resourceInstruction;
+                    const file = fileInput.files[0];
+                    const instruction = instructionInput.value.trim();
+
+                    if (!file && !instruction) {
+                      return alert('Please select a file or provide an instruction message');
+                    }
+
+                    const formData = new FormData();
+                    if (file) formData.append('file', file);
+                    if (instruction) formData.append('instruction', instruction);
+
+                    try {
+                      const response = await fetch(`${import.meta.env.VITE_API_URL}/courses/${editingCourse.id}/resources`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                        body: formData
+                      });
+                      if (!response.ok) throw new Error(await response.text());
+                      alert('Added successfully!');
+                      fileInput.value = '';
+                      instructionInput.value = '';
+                    } catch (err) {
+                      alert('Failed: ' + err.message);
+                    }
+                  }}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div className="form-group">
+                      <label className="form-label">Upload File (Optional)</label>
+                      <input type="file" name="resourceFile" className="form-input text-sm p-1.5" />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Instruction / Message to Students (Optional)</label>
+                      <input type="text" name="resourceInstruction" className="form-input" placeholder="e.g. Please read before Chapter 1" />
+                    </div>
+                  </div>
+                  <button type="submit" className="btn btn-secondary text-sm py-1.5">Add Resource/Message</button>
+                </form>
+                <p className="text-xs text-academic-muted">Note: To view or delete existing resources for this course, please visit the Course Details page.</p>
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -167,9 +223,11 @@ const AdminCourses = () => {
                   <td className="uppercase text-xs tracking-wider text-academic-muted">{course.category || '-'}</td>
                   <td>{course.instructor_name || '-'}</td>
                   <td>
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${course.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                      {course.is_active ? 'Active' : 'Inactive'}
-                    </span>
+                    {/* Square-dot indicator — no pill */}
+                    {course.is_active
+                      ? <span className="status-active">Active</span>
+                      : <span className="status-inactive">Inactive</span>
+                    }
                   </td>
                   <td className="text-right">
                     <button onClick={() => handleEdit(course)} className="text-academic-primary hover:underline text-sm mr-4">Edit</button>

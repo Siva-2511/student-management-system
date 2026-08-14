@@ -26,9 +26,17 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
-            <Link to={isAdmin ? "/admin/dashboard" : "/dashboard"} className="flex-shrink-0 flex items-center border-r border-academic-border pr-6 mr-6">
-              <span className="font-serif font-bold text-2xl tracking-tight text-academic-primary flex items-center">
-                <span className="text-academic-heading mr-1">Edu</span>Track
+            <Link to={isAdmin ? "/admin/dashboard" : "/dashboard"} className="flex-shrink-0 flex items-center gap-3 border-r border-academic-border pr-6 mr-6">
+              {/* ET monogram — 2px bordered square, no rounding */}
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center justify-center w-7 h-7 border-2 border-academic-primary text-academic-primary font-serif font-bold text-xs select-none flex-shrink-0"
+                style={{ letterSpacing: '-0.04em' }}
+              >
+                ET
+              </span>
+              <span className="font-serif font-bold text-xl tracking-tight text-academic-heading">
+                EduTrack
               </span>
             </Link>
             <div className="hidden sm:flex sm:space-x-1">

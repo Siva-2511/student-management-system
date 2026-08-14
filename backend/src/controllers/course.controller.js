@@ -1,4 +1,7 @@
 const pool = require('../db');
+const supabase = require('../storage/supabase');
+const { v4: uuidv4 } = require('uuid');
+const path = require('path');
 
 const getCourses = async (req, res) => {
   const { search, category, page = 1, limit = 10 } = req.query;
@@ -125,10 +128,109 @@ const deleteCourse = async (req, res) => {
   }
 };
 
+const getCourseResources = async (req, res) => {
+  const { id } = req.params;
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'student-files';
+
+  try {
+    const result = await pool.query('SELECT * FROM course_resources WHERE course_id = $1 ORDER BY uploaded_at DESC', [id]);
+    
+    // Attach signed URLs for download
+    const resourcesWithUrls = await Promise.all(result.rows.map(async (resObj) => {
+      const { data } = await supabase.storage.from(bucket).createSignedUrl(resObj.storage_path, 3600); // 1 hour
+      return { ...resObj, download_url: data?.signedUrl };
+    }));
+
+    res.json(resourcesWithUrls);
+  } catch (error) {
+    console.error('getCourseResources error:', error);
+    res.status(500).json({ error: { message: 'Internal server error' } });
+  }
+};
+
+const uploadCourseResource = async (req, res) => {
+  const { id } = req.params;
+  const title = req.file?.originalname || null; 
+  const instruction = req.body.instruction || null; 
+
+  if (!req.file && !instruction) {
+    return res.status(400).json({ error: { message: 'Must provide either a file or an instruction message' } });
+  }
+
+  const userId = req.user.id;
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'student-files';
+
+  try {
+    let storagePath = null;
+    let sizeBytes = null;
+
+    if (req.file) {
+      const file = req.file;
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        return res.status(400).json({ error: { message: 'File exceeds the 10MB limit' } });
+      }
+
+      const ext = path.extname(file.originalname);
+      const uniqueFilename = `${uuidv4()}${ext}`;
+      storagePath = `courses/${id}/${uniqueFilename}`;
+      sizeBytes = file.size;
+
+      const { data: storageData, error: storageError } = await supabase.storage
+        .from(bucket)
+        .upload(storagePath, file.buffer, {
+          contentType: file.mimetype,
+          upsert: false
+        });
+
+      if (storageError) throw storageError;
+      storagePath = storageData.path;
+    }
+
+    const result = await pool.query(
+      `INSERT INTO course_resources (course_id, title, storage_path, size_bytes, uploaded_by, instruction)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [id, title, storagePath, sizeBytes, userId, instruction]
+    );
+
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error('uploadCourseResource error:', error);
+    res.status(500).json({ error: { message: 'Internal server error' } });
+  }
+};
+
+const deleteCourseResource = async (req, res) => {
+  const { id, resourceId } = req.params;
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'student-files';
+
+  try {
+    const fileResult = await pool.query('SELECT * FROM course_resources WHERE id = $1 AND course_id = $2', [resourceId, id]);
+    const file = fileResult.rows[0];
+
+    if (!file) return res.status(404).json({ error: { message: 'Resource not found' } });
+
+    // Delete from Supabase Storage
+    const { error: storageError } = await supabase.storage.from(bucket).remove([file.storage_path]);
+    if (storageError) throw storageError;
+
+    // Delete from Database
+    await pool.query('DELETE FROM course_resources WHERE id = $1', [resourceId]);
+
+    res.status(204).send();
+  } catch (error) {
+    console.error('deleteCourseResource error:', error);
+    res.status(500).json({ error: { message: 'Internal server error' } });
+  }
+};
+
 module.exports = {
   getCourses,
   getCourseById,
   createCourse,
   updateCourse,
-  deleteCourse
+  deleteCourse,
+  getCourseResources,
+  uploadCourseResource,
+  deleteCourseResource
 };
